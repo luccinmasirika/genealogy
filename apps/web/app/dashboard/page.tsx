@@ -1,118 +1,74 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { FiUsers, FiActivity, FiCalendar, FiSearch } from "react-icons/fi";
-
-const stats = [
-  {
-    icon: FiUsers,
-    label: "Family Members",
-    value: "24",
-  },
-  {
-    icon: FiActivity,
-    label: "Recent Updates",
-    value: "12",
-  },
-  {
-    icon: FiCalendar,
-    label: "Upcoming Events",
-    value: "3",
-  },
-];
+import { useAuthContext } from '@/contexts/AuthContext';
+import { useUser } from '@/lib/hooks';
+import { useRouter } from 'next/navigation';
+import { useEffect } from 'react';
+import { Logo } from '@/components/ui/logo';
 
 export default function DashboardPage() {
+  const { isAuthenticated, isLoading, user, logout } = useAuthContext();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      router.push('/login');
+    }
+  }, [isLoading, isAuthenticated, router]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-900">
+        <div className="text-white text-center">
+          <div className="animate-spin h-12 w-12 border-4 border-white/20 border-t-white rounded-full mx-auto mb-4"></div>
+          <p>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-          <p className="text-white/60 mt-1">Welcome back, User</p>
-        </div>
-
-        {/* Search */}
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <FiSearch className="h-5 w-5 text-white/60" />
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-900">
+      <header className="border-b border-white/10 bg-white/5 backdrop-blur-sm">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center space-x-4">
+            <Logo className="h-8 w-8" />
+            <h1 className="text-xl font-bold text-white">Genealogy App</h1>
           </div>
-          <input
-            type="text"
-            placeholder="Search family members..."
-            className="pl-10 pr-4 py-2 w-64 bg-white/10 border border-white/20 rounded-lg text-white
-              placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50
-              focus:border-transparent transition-all duration-300"
-          />
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {stats.map((stat, index) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20"
+          <button
+            onClick={logout}
+            className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg text-white text-sm transition-colors"
           >
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-white/10 rounded-lg">
-                <stat.icon className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-white">{stat.value}</div>
-                <div className="text-white/60">{stat.label}</div>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Recent Activity */}
-      <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20">
-        <h2 className="text-xl font-semibold text-white mb-4">Recent Activity</h2>
-        <div className="space-y-4">
-          {[1, 2, 3].map((_, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="flex items-center space-x-4 p-4 bg-white/5 rounded-lg"
-            >
-              <div className="w-2 h-2 rounded-full bg-green-400" />
-              <div>
-                <div className="text-white">New family member added</div>
-                <div className="text-white/60 text-sm">2 hours ago</div>
-              </div>
-            </motion.div>
-          ))}
+            Log out
+          </button>
         </div>
-      </div>
+      </header>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="p-6 bg-white/10 backdrop-blur-lg rounded-xl border border-white/20
-            hover:bg-white/20 transition-all duration-300"
-        >
-          <h3 className="text-lg font-semibold text-white">Add Family Member</h3>
-          <p className="text-white/60 mt-1">Create a new family member profile</p>
-        </motion.button>
+      <main className="container mx-auto px-4 py-8">
+        <div className="bg-white/10 backdrop-blur-sm border border-white/10 rounded-xl p-6 mb-8">
+          <h2 className="text-2xl font-bold text-white mb-4">Welcome, {user?.firstName || 'User'}!</h2>
+          <p className="text-white/70">
+            Your family tree journey begins here. Start by exploring your ancestors or adding new family members.
+          </p>
+        </div>
 
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="p-6 bg-white/10 backdrop-blur-lg rounded-xl border border-white/20
-            hover:bg-white/20 transition-all duration-300"
-        >
-          <h3 className="text-lg font-semibold text-white">View Family Tree</h3>
-          <p className="text-white/60 mt-1">Explore your family connections</p>
-        </motion.button>
-      </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors cursor-pointer">
+            <h3 className="text-xl font-semibold text-white mb-2">Family Tree</h3>
+            <p className="text-white/70">View and manage your family tree</p>
+          </div>
+
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors cursor-pointer">
+            <h3 className="text-xl font-semibold text-white mb-2">Add Relatives</h3>
+            <p className="text-white/70">Add new family members to your tree</p>
+          </div>
+
+          <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-6 hover:bg-white/10 transition-colors cursor-pointer">
+            <h3 className="text-xl font-semibold text-white mb-2">Profile</h3>
+            <p className="text-white/70">View and update your personal information</p>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
