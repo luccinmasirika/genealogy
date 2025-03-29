@@ -1,0 +1,49 @@
+{
+  "name": "web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@atala/prism-wallet-sdk": "^5.2.0",
+    "@cardano-sdk/core": "^0.45.5",
+    "@cardano-sdk/wallet": "^0.52.2",
+    "@decentralized-identity/ion-sdk": "^1.0.4",
+    "@decentralized-identity/ion-tools": "^1.1.4",
+    "@harmoniclabs/bigint-utils": "^1.0.0",
+    "@harmoniclabs/pair": "^1.0.0",
+    "@harmoniclabs/plutus-data": "^1.0.0",
+    "@meshsdk/core": "^1.9.0-beta.21",
+    "@radix-ui/react-popover": "^1.1.6",
+    "@radix-ui/react-select": "^2.1.6",
+    "@radix-ui/react-slot": "^1.1.2",
+    "@stablelib/ed25519": "^2.0.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^2.30.0",
+    "framer-motion": "^12.6.2",
+    "ipfs-core": "^0.18.1",
+    "lucide-react": "^0.485.0",
+    "multiformats": "^13.3.2",
+    "next": "^15.2.4",
+    "react": "^18.2.0",
+    "react-day-picker": "8.10.1",
+    "react-dom": "^18.2.0",
+    "react-hot-toast": "^2.5.2",
+    "react-icons": "^5.5.0",
+    "tailwind-merge": "^3.0.2",
+    "tw-animate-css": "^1.2.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

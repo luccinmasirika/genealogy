@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Fond circulaire avec dégradé -->
+  <circle cx="100" cy="100" r="95" fill="url(#gradient)" />
+  
+  <!-- Arbre généalogique stylisé -->
+  <path d="M100 30 L100 170 M60 70 L140 70 M70 110 L130 110 M80 150 L120 150" 
+        stroke="white" stroke-width="8" stroke-linecap="round"/>
+  
+  <!-- Cercles représentant les membres de la famille -->
+  <circle cx="100" cy="50" r="12" fill="white"/>
+  <circle cx="60" cy="90" r="10" fill="white"/>
+  <circle cx="140" cy="90" r="10" fill="white"/>
+  <circle cx="70" cy="130" r="8" fill="white"/>
+  <circle cx="130" cy="130" r="8" fill="white"/>
+  
+  <!-- Dégradé -->
+  <defs>
+    <linearGradient id="gradient" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Bordure extérieure -->
+  <circle cx="100" cy="100" r="95" stroke="white" stroke-width="2" stroke-opacity="0.2" fill="none"/>
+</svg>
