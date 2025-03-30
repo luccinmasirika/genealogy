@@ -16,6 +16,7 @@ export interface RegistrationFormData {
   didProof: string;
   didType: string;
   familyRole: FamilyRole;
+  gender: string;
   privacySettings: {
     publicTree: boolean;
     shareData: boolean;
@@ -45,6 +46,7 @@ const initialFormData: RegistrationFormData = {
   didProof: "",
   didType: "ION",
   familyRole: 'parent',
+  gender: 'other',
   privacySettings: {
     publicTree: false,
     shareData: false,

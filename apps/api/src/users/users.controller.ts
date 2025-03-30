@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { User } from '@prisma/client';
+import { User, NFT } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
@@ -40,12 +40,8 @@ export class UsersController {
     status: 200,
     description: 'Retourne tous les utilisateurs',
   })
-  async findAll(): Promise<Partial<User>[]> {
-    const users = await this.usersService.findAll();
-    return users.map(user => {
-      const { hashedRefreshToken, ...result } = user;
-      return result;
-    });
+  findAll(): Promise<User[]> {
+    return this.usersService.findAll();
   }
 
   @Get(':id')
@@ -55,12 +51,31 @@ export class UsersController {
     description: 'Retourne l\'utilisateur trouvé',
   })
   @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
-  async findOne(@Param('id') id: string): Promise<Partial<User> | null> {
-    const user = await this.usersService.findOne(id);
-    if (!user) return null;
+  findOne(@Param('id') id: string): Promise<User | null> {
+    return this.usersService.findOne(id);
+  }
 
-    const { hashedRefreshToken, ...result } = user;
-    return result;
+  @Get(':id/nft')
+  getNFT(@Param('id') id: string): Promise<NFT | null> {
+    return this.usersService.getNFT(id);
+  }
+
+  @Get(':id/has-admin-nft')
+  hasAdminNFT(@Param('id') id: string): Promise<boolean> {
+    return this.usersService.hasAdminNFT(id);
+  }
+
+  @Post(':id/nft')
+  createNFT(
+    @Param('id') id: string,
+    @Body() data: {
+      policyId: string;
+      assetName: string;
+      txHash: string;
+      isAdmin: boolean;
+    }
+  ): Promise<NFT> {
+    return this.usersService.createNFT(id, data);
   }
 
   @Patch(':id')
@@ -70,7 +85,7 @@ export class UsersController {
     description: 'L\'utilisateur a été mis à jour avec succès',
   })
   @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
-  async update(
+  update(
     @Param('id') id: string,
     @Body() data: {
       firstName?: string;
@@ -78,18 +93,18 @@ export class UsersController {
       email?: string;
       did?: string;
       didType?: string;
-      dateOfBirth?: string;
+      dateOfBirth?: string | Date;
+      deathDate?: string | Date;
+      deathPlace?: string;
       motherName?: string;
       fatherName?: string;
       placeOfBirth?: string;
       familyRole?: string;
       publicTree?: boolean;
       shareData?: boolean;
-    },
-  ): Promise<Partial<User>> {
-    const user = await this.usersService.update(id, data);
-    const { hashedRefreshToken, ...result } = user;
-    return result;
+    }
+  ): Promise<User> {
+    return this.usersService.update(id, data);
   }
 
   @Delete(':id')
@@ -99,9 +114,7 @@ export class UsersController {
     description: 'L\'utilisateur a été supprimé avec succès',
   })
   @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
-  async remove(@Param('id') id: string): Promise<Partial<User>> {
-    const user = await this.usersService.remove(id);
-    const { hashedRefreshToken, ...result } = user;
-    return result;
+  remove(@Param('id') id: string): Promise<User> {
+    return this.usersService.remove(id);
   }
 }

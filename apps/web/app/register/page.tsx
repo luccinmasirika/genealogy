@@ -14,7 +14,8 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Logo } from "@/components/ui/logo";
 import { toast } from "react-hot-toast";
-import { generateNewDid, createDidProof, createNFT } from '@/lib/utils/did-generator';
+import { generateNewDid, createDidProof } from '@/lib/utils/did-generator';
+import { createNFT } from '@/lib/utils/nft';
 import { MultiStepRegister } from "@/components/register/MultiStepRegister";
 import { useWalletAtom } from '@/lib/hooks/useWalletAtom';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
@@ -29,14 +30,13 @@ import {
   updateFormDataAtom,
   RegistrationStep
 } from '@/lib/atoms/registration';
+import { createFamilyAdmin } from '@/lib/utils/family-relations';
 
 interface UserDataFromForm {
   firstName: string;
   lastName: string;
   dateOfBirth: string;
   placeOfBirth: string;
-  motherName: string;
-  fatherName: string;
   email: string;
   familyRole: 'parent' | 'child' | 'sibling' | 'spouse';
   privacySettings: {
@@ -91,26 +91,18 @@ export default function RegisterPage() {
 
       if (!didProof && connected && wallet) {
         try {
-          // Verify the wallet has the right methods before proceeding
           if (typeof wallet.getUsedAddresses !== 'function' || typeof wallet.signData !== 'function') {
             toast.error('Wallet is not fully initialized. Please try reconnecting your wallet.');
             throw new Error('Wallet methods not available');
           }
 
           const proof = await createDidProof(wallet, did);
-
-
-          // Store the complete proof with all metadata
           const proofString = JSON.stringify(proof);
 
           updateFormData({
             didProof: proofString
           });
 
-
-          
-
-          // Update the didProof for the return value
           didProof = proofString;
         } catch (proofError) {
           console.error('DID proof generation error:', proofError);
@@ -122,31 +114,13 @@ export default function RegisterPage() {
         throw new Error('Wallet not connected');
       }
 
-      // Ensure didProof is never undefined
-      if (!didProof) {
-        didProof = ""; // Default empty string if proof couldn't be generated
-        console.warn("DID proof is missing. Returning empty proof.");
-        toast("Could not generate cryptographic proof. Some features may be limited.", {
-          icon: '⚠️'
-        });
-      }
-      const nftResponse = await createNFT(
-        wallet,
-        did,
-        address,
-        formData.familyRole,
-        formData.motherName,
-        formData.fatherName
-      );
-      console.log('NFT response:', nftResponse);
-
       return {
         did,
         didProof,
       };
     } catch (error) {
-      console.error('DID generation failed:', error);
-      toast.error('Failed to generate DID information');
+      console.error('Registration failed:', error);
+      toast.error('Failed to complete registration');
       throw error;
     } finally {
       setLoading(false);
@@ -172,17 +146,6 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {connected && (
-              <div className="mt-4 text-center">
-                <button
-                  onClick={() => setShowDiagnostics(!showDiagnostics)}
-                  className="text-sm text-indigo-300 hover:text-indigo-200 underline"
-                >
-                  {showDiagnostics ? 'Hide' : 'Show'} Wallet Diagnostics
-                </button>
-              </div>
-            )}
-
             <div className="mt-6 text-center">
               <p className="text-sm text-white/60">
                 Already have an account?{' '}
@@ -195,7 +158,13 @@ export default function RegisterPage() {
         );
 
       case RegistrationStep.MULTI_STEP_REGISTER:
-        return <MultiStepRegister walletAddress={address} onComplete={handleRegistrationComplete} />;
+        return (
+          <MultiStepRegister
+            walletAddress={address}
+            onComplete={handleRegistrationComplete}
+            isAdmin={true} // Indique que c'est l'administrateur
+          />
+        );
 
       default:
         return null;

@@ -11,6 +11,8 @@ export interface UserProfile {
   lastName: string;
   email: string;
   dateOfBirth: string;
+  deathDate?: string;
+  deathPlace?: string;
   placeOfBirth: string;
   motherName?: string;
   fatherName?: string;
@@ -44,7 +46,7 @@ export interface AuthResponse {
 }
 
 export const authService = {
-  
+
   async authenticateWithDid(did: string, didProof: string): Promise<DidAuthResponse> {
     try {
       const response = await api.post<DidAuthResponse>('/auth/did-auth', {
@@ -64,7 +66,7 @@ export const authService = {
     }
   },
 
-  
+
   async completeProfile(did: string, profile: UserProfile): Promise<AuthResponse> {
     try {
       // Get temporary token from localStorage
@@ -100,7 +102,7 @@ export const authService = {
     }
   },
 
-  
+
   async register(registerData: any): Promise<AuthResponse> {
     try {
       const response = await api.post<AuthResponse>('/auth/register', registerData);
@@ -119,7 +121,7 @@ export const authService = {
     }
   },
 
-  
+
   async login(did: string, didProof: string): Promise<AuthResponse> {
     try {
       const response = await api.post<AuthResponse>('/auth/login', {
@@ -141,7 +143,7 @@ export const authService = {
     }
   },
 
-  
+
   async logout(): Promise<void> {
     try {
       await api.post('/auth/logout');
@@ -158,7 +160,7 @@ export const authService = {
     }
   },
 
-  
+
   getCurrentUser() {
     if (typeof window !== 'undefined') {
       const userStr = localStorage.getItem('user');
@@ -167,7 +169,7 @@ export const authService = {
     return null;
   },
 
-  
+
   isAuthenticated(): boolean {
     if (typeof window !== 'undefined') {
       return !!localStorage.getItem('accessToken');

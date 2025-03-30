@@ -19,12 +19,15 @@ model User {
   firstName          String
   lastName           String
   dateOfBirth        DateTime
+  deathDate          DateTime?
+  deathPlace         String?
   motherName         String?
   fatherName         String?
   placeOfBirth       String
   did                String       @unique
   didType            String       @default("ION") // Type de DID (ION, Web, etc.)
   familyRole         String
+  gender             String       @default("other") // male, female, other
   publicTree         Boolean      @default(false) // Privacy setting - tree visibility
   shareData          Boolean      @default(false) // Privacy setting - data sharing preference
   hashedRefreshToken String?
@@ -36,6 +39,21 @@ model User {
   familyTrees        FamilyTreeToUser[]
   relationshipsFrom  Relationship[] @relation("RelationshipFrom")
   relationshipsTo    Relationship[] @relation("RelationshipTo")
+  nft                NFT?
+}
+
+model NFT {
+  id              String   @id @default(uuid())
+  policyId        String   @unique
+  assetName       String
+  txHash          String   @unique
+  isAdmin         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user            User     @relation(fields: [userId], references: [id])
+  userId          String   @unique
 }
 
 model FamilyTree {
