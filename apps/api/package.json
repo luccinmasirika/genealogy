@@ -15,7 +15,8 @@
     "test": "jest",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "setup": "prisma generate && prisma migrate deploy && nest start --watch"
   },
   "dependencies": {
     "@nestjs/common": "^10.0.0",
