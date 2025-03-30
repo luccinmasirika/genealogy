@@ -14,7 +14,7 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Logo } from "@/components/ui/logo";
 import { toast } from "react-hot-toast";
-import { generateNewDid, createDidProof } from '@/lib/utils/did-generator';
+import { generateNewDid, createDidProof, createNFT } from '@/lib/utils/did-generator';
 import { MultiStepRegister } from "@/components/register/MultiStepRegister";
 import { useWalletAtom } from '@/lib/hooks/useWalletAtom';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai';
@@ -99,12 +99,16 @@ export default function RegisterPage() {
 
           const proof = await createDidProof(wallet, did);
 
+
           // Store the complete proof with all metadata
           const proofString = JSON.stringify(proof);
 
           updateFormData({
             didProof: proofString
           });
+
+
+          
 
           // Update the didProof for the return value
           didProof = proofString;
@@ -126,12 +130,19 @@ export default function RegisterPage() {
           icon: '⚠️'
         });
       }
-
-      console.log('DID proof:', didProof);
+      const nftResponse = await createNFT(
+        wallet,
+        did,
+        address,
+        formData.familyRole,
+        formData.motherName,
+        formData.fatherName
+      );
+      console.log('NFT response:', nftResponse);
 
       return {
         did,
-        didProof
+        didProof,
       };
     } catch (error) {
       console.error('DID generation failed:', error);

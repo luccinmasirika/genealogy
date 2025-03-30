@@ -157,10 +157,6 @@ export async function generateNewDid(): Promise<{
 interface NFTMetadata {
   name: string;
   site: string;
-  location: {
-    lng: number;
-    lat: number;
-  };
   address: string;
   policyId: string;
   collateral: Record<string, any>;
@@ -169,6 +165,9 @@ interface NFTMetadata {
   forgingScript: any;
   createdAt: string;
   updatedAt: string;
+  familyRole: "parent" | "child" | "sibling" | "spouse";
+  motherName: string;
+  fatherName: string;
 }
 
 interface CreateNFTResult {
@@ -204,6 +203,9 @@ const DEFAULT_NFT_CONFIG: NFTAssetConfig = {
  * @param wallet - Browser wallet instance
  * @param did - Decentralized identifier to associate with the NFT
  * @param address - Address for the transaction
+ * @param familyRole - Family role for the NFT
+ * @param motherName - Mother's name for the NFT
+ * @param fatherName - Father's name for the NFT
  * @param config - Optional NFT configuration
  * @returns Promise with transaction hash and associated metadata
  * @throws Error if wallet operations fail or if required parameters are missing
@@ -212,6 +214,9 @@ export const createNFT = async (
   wallet: BrowserWallet,
   did: string,
   address: string,
+  familyRole: "parent" | "child" | "sibling" | "spouse",
+  motherName: string,
+  fatherName: string,
   config: Partial<NFTAssetConfig> = {}
 ): Promise<CreateNFTResult> => {
   // Input validation
@@ -262,14 +267,13 @@ export const createNFT = async (
     const currentAddress = usedAddresses[0];
     const currentPolicyId = policyIds[0];
 
-    // Prepare NFT metadata
+    // Prepare NFT metadata with proper Cardano CIP-0025 format
     const metadata: NFTMetadata = {
       name: did,
       site: did,
-      location: {
-        lng: 0,
-        lat: 0,
-      },
+      familyRole,
+      motherName,
+      fatherName,
       address: currentAddress,
       policyId: currentPolicyId,
       collateral: collateral[0],
@@ -280,36 +284,62 @@ export const createNFT = async (
       updatedAt: currentTimestamp,
     };
 
+    // Format metadata according to CIP-0025 standard with size limits
     const assetMetadata: AssetMetadata = {
-      name: nftConfig.name,
+      name: nftConfig.name.slice(0, 32), // Limit name length
       image: "",
       mediaType: nftConfig.mediaType,
-      description: nftConfig.description,
-      metadata,
+      description: nftConfig.description.slice(0, 64), // Limit description length
+      metadata: {
+        version: "1.0",
+        type: "DID NFT",
+        did: did.slice(0, 64), // Limit DID length
+        network: String(network),
+        policyId: currentPolicyId.slice(0, 56), // Limit policy ID length
+        timestamp: currentTimestamp,
+        family: {
+          role: familyRole,
+          mother: motherName.slice(0, 64),
+          father: fatherName.slice(0, 64)
+        }
+      },
     };
 
     // Initialize transaction
     const tx = new Transaction({ initiator: wallet });
 
-    // Configure NFT parameters
+    // Configure NFT parameters with proper metadata format
     const asset: Mint = {
-      assetName: nftConfig.name,
+      assetName: nftConfig.name.slice(0, 32), // Limit asset name length
       assetQuantity: nftConfig.quantity,
-      metadata: assetMetadata,
+      metadata: {
+        name: nftConfig.name.slice(0, 32),
+        image: "",
+        mediaType: nftConfig.mediaType,
+        description: nftConfig.description.slice(0, 64),
+        files: [],
+        version: "1.0",
+        did: did.slice(0, 64),
+        network: String(network),
+        policyId: currentPolicyId.slice(0, 56),
+        family: {
+          role: familyRole,
+          mother: motherName.slice(0, 64),
+          father: fatherName.slice(0, 64)
+        }
+      },
       label: nftConfig.label,
       recipient: changeAddress,
     };
 
-    const redeemer: Pick<Action, "data"> = {
-      data: {
-        alternative: 0,
-        fields: [],
-      },
-    };
-
     // Execute NFT minting transaction with error handling
     try {
-      tx.mintAsset(forgingScript, asset, redeemer);
+      tx.mintAsset(forgingScript, asset, {
+        data: {
+          alternative: 0,
+          fields: [],
+        },
+      });
 
       const unsignedTx = await tx.build();
       const signedTx = await wallet.signTx(unsignedTx);
