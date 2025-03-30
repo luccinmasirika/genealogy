@@ -1,117 +1,124 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { FiUsers, FiActivity, FiCalendar, FiSearch } from "react-icons/fi";
-
-const stats = [
-  {
-    icon: FiUsers,
-    label: "Family Members",
-    value: "24",
-  },
-  {
-    icon: FiActivity,
-    label: "Recent Updates",
-    value: "12",
-  },
-  {
-    icon: FiCalendar,
-    label: "Upcoming Events",
-    value: "3",
-  },
-];
+import { useState, useEffect } from 'react';
+import { useWalletAuth } from '@/lib/hooks/useWalletAuth';
+import { useWalletAtom } from '@/lib/hooks/useWalletAtom';
+import { Logo } from '@/components/ui/logo';
+import Link from 'next/link';
+import toast from 'react-hot-toast';
 
 export default function DashboardPage() {
-  return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-          <p className="text-white/60 mt-1">Welcome back, User</p>
-        </div>
+  const { isAuthenticated, isLoading, userDid, logout, protectRoute } = useWalletAuth();
+  const { address, walletName } = useWalletAtom();
+  const [walletSessionInfo, setWalletSessionInfo] = useState<any>(null);
 
-        {/* Search */}
-        <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <FiSearch className="h-5 w-5 text-white/60" />
-          </div>
-          <input
-            type="text"
-            placeholder="Search family members..."
-            className="pl-10 pr-4 py-2 w-64 bg-white/10 border border-white/20 rounded-lg text-white
-              placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/50
-              focus:border-transparent transition-all duration-300"
-          />
+
+  protectRoute();
+
+  useEffect(() => {
+    // Get session info from localStorage for display
+    const sessionData = localStorage.getItem('wallet_session');
+    if (sessionData) {
+      try {
+        const parsedData = JSON.parse(sessionData);
+        // Remove sensitive data
+        const { signature, ...rest } = parsedData;
+        setWalletSessionInfo(rest);
+      } catch (e) {
+        console.error('Error parsing session data:', e);
+      }
+    }
+  }, []);
+
+  const handleLogout = () => {
+    logout();
+    toast.success('Logged out successfully');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-900 flex items-center justify-center">
+        <div className="bg-white/10 backdrop-blur-md p-8 rounded-xl border border-white/20 text-white text-center">
+          <div className="animate-spin h-12 w-12 mb-4 border-4 border-t-transparent border-white rounded-full mx-auto"></div>
+          <h2 className="text-xl font-medium">Verifying your authentication...</h2>
         </div>
       </div>
+    );
+  }
 
-      {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {stats.map((stat, index) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: index * 0.1 }}
-            className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20"
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-indigo-900 via-purple-900 to-indigo-900 text-white">
+      <div className="container mx-auto pt-8 px-4">
+        <header className="flex justify-between items-center mb-8">
+          <div className="flex items-center space-x-4">
+            <Logo className="w-10 h-10" />
+            <h1 className="text-2xl font-bold">Genealogy Dashboard</h1>
+          </div>
+
+          <button
+            onClick={handleLogout}
+            className="px-4 py-2 bg-white/10 hover:bg-white/20 rounded-lg transition-all"
           >
-            <div className="flex items-center space-x-4">
-              <div className="p-3 bg-white/10 rounded-lg">
-                <stat.icon className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <div className="text-2xl font-bold text-white">{stat.value}</div>
-                <div className="text-white/60">{stat.label}</div>
+            Logout
+          </button>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-2 space-y-6">
+            <div className="bg-white/5 backdrop-blur p-6 rounded-xl border border-white/10">
+              <h2 className="text-xl font-semibold mb-4">Welcome to Your Genealogy Dashboard</h2>
+              <p className="text-white/80 mb-4">
+                This is a protected page that requires wallet authentication.
+                You're seeing this because you've successfully connected your wallet and authenticated with your DID.
+              </p>
+
+              <div className="flex space-x-4 mt-6">
+                <Link href="/" className="px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition-colors">
+                  Home Page
+                </Link>
               </div>
             </div>
-          </motion.div>
-        ))}
-      </div>
 
-      {/* Recent Activity */}
-      <div className="bg-white/10 backdrop-blur-lg rounded-xl p-6 border border-white/20">
-        <h2 className="text-xl font-semibold text-white mb-4">Recent Activity</h2>
-        <div className="space-y-4">
-          {[1, 2, 3].map((_, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.1 }}
-              className="flex items-center space-x-4 p-4 bg-white/5 rounded-lg"
-            >
-              <div className="w-2 h-2 rounded-full bg-green-400" />
-              <div>
-                <div className="text-white">New family member added</div>
-                <div className="text-white/60 text-sm">2 hours ago</div>
+            {walletSessionInfo && (
+              <div className="bg-white/5 backdrop-blur p-6 rounded-xl border border-white/10">
+                <h2 className="text-xl font-semibold mb-4">Authentication Session Info</h2>
+                <div className="bg-black/20 p-4 rounded-lg overflow-auto max-h-60">
+                  <pre className="text-sm whitespace-pre-wrap break-all text-white/80">
+                    {JSON.stringify(walletSessionInfo, null, 2)}
+                  </pre>
+                </div>
               </div>
-            </motion.div>
-          ))}
+            )}
+          </div>
+
+          <div className="space-y-6">
+            <div className="bg-white/5 backdrop-blur p-6 rounded-xl border border-white/10">
+              <h2 className="text-xl font-semibold mb-4">Wallet Connection</h2>
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-lg font-medium mb-2">Wallet Address</h3>
+                  <div className="bg-white/10 p-3 rounded-lg overflow-x-auto">
+                    <code className="text-sm break-all">{address}</code>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-medium mb-2">Wallet Type</h3>
+                  <div className="bg-white/10 p-3 rounded-lg">
+                    <code>{walletName}</code>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-lg font-medium mb-2">Your DID</h3>
+                  <div className="bg-white/10 p-3 rounded-lg overflow-x-auto">
+                    <code className="text-sm break-all">{userDid || 'No DID available'}</code>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="p-6 bg-white/10 backdrop-blur-lg rounded-xl border border-white/20
-            hover:bg-white/20 transition-all duration-300"
-        >
-          <h3 className="text-lg font-semibold text-white">Add Family Member</h3>
-          <p className="text-white/60 mt-1">Create a new family member profile</p>
-        </motion.button>
-
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="p-6 bg-white/10 backdrop-blur-lg rounded-xl border border-white/20
-            hover:bg-white/20 transition-all duration-300"
-        >
-          <h3 className="text-lg font-semibold text-white">View Family Tree</h3>
-          <p className="text-white/60 mt-1">Explore your family connections</p>
-        </motion.button>
       </div>
     </div>
   );

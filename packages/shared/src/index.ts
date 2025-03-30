@@ -1,4 +1,3 @@
-// Add your shared types, utilities, and constants here
 export interface User {
   id: string;
   name: string;

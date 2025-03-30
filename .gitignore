@@ -39,3 +39,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Next.js build output
+apps/web/.next/
+
+# Nest.js build output
+apps/api/dist/
+
+# turbo
+.turbo/*# Add folder to ignore
+apps/web/.next/
+apps/api/dist/
+.turbo/

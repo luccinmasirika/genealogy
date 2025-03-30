@@ -57,7 +57,7 @@ export function Modal({ isOpen, onClose, title, children, size = "md" }: ModalPr
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.5 }}
-            className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 
+            className={`fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2
               ${sizes[size]} w-full bg-gradient-to-br from-indigo-950/95 to-purple-950/95
               backdrop-blur-lg rounded-xl border border-indigo-500/20 shadow-2xl z-50
               max-h-[90vh] overflow-y-auto`}
