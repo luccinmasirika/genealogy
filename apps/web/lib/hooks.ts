@@ -33,6 +33,7 @@ export const formatErrorMessage = (error: any): string => {
 
 export const useDidAuth = () => {
   const authenticateWithDid = async (did: string, didProof: string) => {
+    console.log('Authenticating with DID:', did, didProof);
     try {
       return await authService.authenticateWithDid(did, didProof);
     } catch (error: any) {
@@ -49,6 +50,7 @@ export const useCompleteProfile = () => {
   const completeProfile = async (did: string, profile: UserProfile) => {
     try {
       const result = await authService.completeProfile(did, profile);
+      console.log('Profile completed:', result);
 
       await mutate('/users/me');
       return result;

@@ -40,8 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# apps/web/.next
-apps/web/.next
+# Next.js build output
+apps/web/.next/
 
 # turbo
-.turbo
+.turbo/*
