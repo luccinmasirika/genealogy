@@ -47,4 +47,7 @@ apps/web/.next/
 apps/api/dist/
 
 # turbo
-.turbo/*
+.turbo/*# Add folder to ignore
+apps/web/.next/
+apps/api/dist/
+.turbo/
