@@ -43,5 +43,8 @@ next-env.d.ts
 # Next.js build output
 apps/web/.next/
 
+# Nest.js build output
+apps/api/dist/
+
 # turbo
 .turbo/*
