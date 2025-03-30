@@ -59,7 +59,11 @@ api.interceptors.response.use(
 
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
+        localStorage.removeItem('wallet_session');
+        localStorage.removeItem('wallet-state');
+        localStorage.removeItem('user_did');
         localStorage.removeItem('user');
+        localStorage.removeItem('registration-form');
 
         if (typeof window !== 'undefined') {
           window.location.href = '/login';

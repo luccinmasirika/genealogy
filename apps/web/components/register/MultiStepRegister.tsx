@@ -27,9 +27,8 @@ import { useWalletAuth } from '@/lib/hooks/useWalletAuth';
 const STEPS = {
   PERSONAL_INFO: 0,
   BIRTH_INFO: 1,
-  FAMILY_INFO: 2,
-  PRIVACY_SETTINGS: 3,
-  COMPLETION: 4,
+  PRIVACY_SETTINGS: 2,
+  COMPLETION: 3,
 };
 
 // DRC Regions
@@ -67,10 +66,9 @@ interface UserData {
   lastName: string;
   dateOfBirth: string;
   placeOfBirth: string;
-  motherName: string;
-  fatherName: string;
   email: string;
   familyRole: 'parent' | 'child' | 'sibling' | 'spouse';
+  gender: 'male' | 'female' | 'other';
   privacySettings: {
     publicTree: boolean;
     shareData: boolean;
@@ -89,9 +87,10 @@ interface DidInfo {
 interface MultiStepRegisterProps {
   walletAddress: string;
   onComplete: (userData: UserData) => Promise<DidInfo>;
+  isAdmin: boolean;
 }
 
-export function MultiStepRegister({ walletAddress, onComplete }: MultiStepRegisterProps) {
+export function MultiStepRegister({ walletAddress, onComplete, isAdmin }: MultiStepRegisterProps) {
   const router = useRouter();
   const { authenticateWithDid } = useDidAuth();
   const { completeProfile } = useCompleteProfile();
@@ -183,9 +182,6 @@ export function MultiStepRegister({ walletAddress, onComplete }: MultiStepRegist
     } else if (step === STEPS.BIRTH_INFO) {
       if (!formData.dateOfBirth) newErrors.dateOfBirth = "Date of birth is required";
       if (!formData.placeOfBirth.trim()) newErrors.placeOfBirth = "Place of birth is required";
-    } else if (step === STEPS.FAMILY_INFO) {
-      if (!formData.motherName.trim()) newErrors.motherName = "Mother's name is required";
-      if (!formData.fatherName.trim()) newErrors.fatherName = "Father's name is required";
     }
 
     setErrors(newErrors);
@@ -212,10 +208,9 @@ export function MultiStepRegister({ walletAddress, onComplete }: MultiStepRegist
           lastName: formData.lastName,
           dateOfBirth: formData.dateOfBirth,
           placeOfBirth: formData.placeOfBirth,
-          motherName: formData.motherName,
-          fatherName: formData.fatherName,
           email: formData.email,
           familyRole: formData.familyRole,
+          gender: formData.gender as 'male' | 'female' | 'other',
           privacySettings: formData.privacySettings,
         };
 
@@ -238,37 +233,23 @@ export function MultiStepRegister({ walletAddress, onComplete }: MultiStepRegist
         // Step 2: Complete profile with user data
         await completeProfile(authResult.did, userData);
 
-        // Step 3: Create wallet authentication session without signing again
+        // Step 3: Create wallet authentication session
         if (wallet) {
           try {
-            // Parse the complete proof from the didProof string
             let proof;
             try {
               proof = JSON.parse(didInfo.didProof);
-
-              // Create session with existing proof
-              walletAuthService.createSessionWithExistingProof({
-                address: proof.address,
-                signature: proof.signature,
-                timestamp: proof.timestamp,
-                nonce: proof.nonce
-              }, didInfo.did);
-
-              console.log('Wallet session created successfully without re-signing');
+              await walletAuthService.createSession(wallet, didInfo.did);
             } catch (parseError) {
               console.error('Error parsing didProof:', parseError);
-              // If parsing fails, we don't create a session but don't fail registration
             }
           } catch (sessionError) {
             console.error('Failed to create wallet session:', sessionError);
-            // Don't fail the registration process, just log the error
           }
         }
 
         toast.success('Registration successful!');
         setCurrentStep(STEPS.COMPLETION);
-
-        console.log('Registration successful!', authResult.did, userData);
 
         navigateToDashboard();
 
@@ -409,6 +390,28 @@ export function MultiStepRegister({ walletAddress, onComplete }: MultiStepRegist
                 </div>
                 {errors.email && <p className="mt-1 text-sm text-red-500">{errors.email}</p>}
               </div>
+
+              <div>
+                <label htmlFor="gender" className="block text-sm font-medium text-white mb-1">
+                  Gender <span className="text-white/60">(Optional)</span>
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <FiUser className="h-5 w-5 text-white/40" />
+                  </div>
+                  <select
+                    id="gender"
+                    name="gender"
+                    value={formData.gender}
+                    onChange={handleInputChange}
+                    className="w-full pl-10 pr-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  >
+                    <option value="male" className="bg-gray-900">Male</option>
+                    <option value="female" className="bg-gray-900">Female</option>
+                    <option value="other" className="bg-gray-900">Other</option>
+                  </select>
+                </div>
+              </div>
             </div>
 
             <div className="flex justify-end pt-5">
@@ -536,114 +539,6 @@ export function MultiStepRegister({ walletAddress, onComplete }: MultiStepRegist
                   </PopoverContent>
                 </Popover>
                 {errors.placeOfBirth && <p className="mt-1 text-sm text-red-500">{errors.placeOfBirth}</p>}
-              </div>
-            </div>
-
-            <div className="flex justify-between pt-5">
-              <button
-                type="button"
-                onClick={handlePrevStep}
-                className="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center"
-              >
-                <FiArrowLeft className="mr-2" />
-                Back
-              </button>
-              <button
-                type="button"
-                onClick={handleNextStep}
-                className="px-6 py-2 bg-indigo-600 text-white rounded-lg flex items-center
-                  hover:bg-indigo-700 transition-all duration-300
-                  focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-              >
-                Continue
-                <FiArrowRight className="ml-2" />
-              </button>
-            </div>
-          </div>
-        );
-
-      case STEPS.FAMILY_INFO:
-        return (
-          <div className="space-y-5">
-            <div className="text-center mb-6">
-              <h3 className="text-xl font-semibold text-white">Family Information</h3>
-              <p className="text-white/60 mt-1">
-                Tell us about your family
-              </p>
-              <div className="h-px bg-white/10 w-full max-w-xs mx-auto mt-4"></div>
-            </div>
-
-            <div className="space-y-5">
-              <div className="flex gap-4">
-                <div className="flex-1">
-                  <label htmlFor="motherName" className="block text-sm font-medium text-white mb-1">
-                    Mother's Name
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FiUsers className="h-5 w-5 text-white/40" />
-                    </div>
-                    <input
-                      type="text"
-                      id="motherName"
-                      name="motherName"
-                      value={formData.motherName}
-                      onChange={handleInputChange}
-                      className={`w-full pl-10 pr-4 py-3 bg-white/10 border ${errors.motherName ? 'border-red-500' : formData.motherName ? 'border-indigo-400/50' : 'border-white/20'} rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500`}
-                      placeholder="Enter your mother's name"
-                    />
-                  </div>
-                  {errors.motherName && <p className="mt-1 text-sm text-red-500">{errors.motherName}</p>}
-                </div>
-
-                <div className="flex-1">
-                  <label htmlFor="fatherName" className="block text-sm font-medium text-white mb-1">
-                    Father's Name
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <FiUsers className="h-5 w-5 text-white/40" />
-                    </div>
-                    <input
-                      type="text"
-                      id="fatherName"
-                      name="fatherName"
-                      value={formData.fatherName}
-                      onChange={handleInputChange}
-                      className={`w-full pl-10 pr-4 py-3 bg-white/10 border ${errors.fatherName ? 'border-red-500' : formData.fatherName ? 'border-indigo-400/50' : 'border-white/20'} rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500`}
-                      placeholder="Enter your father's name"
-                    />
-                  </div>
-                  {errors.fatherName && <p className="mt-1 text-sm text-red-500">{errors.fatherName}</p>}
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="familyRole" className="block text-sm font-medium text-white mb-1">
-                  Family Role
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <FiUsers className="h-5 w-5 text-white/40" />
-                  </div>
-                  <select
-                    id="familyRole"
-                    name="familyRole"
-                    value={formData.familyRole}
-                    onChange={handleInputChange}
-                    className={`w-full pl-10 pr-4 py-3 bg-white/10 border border-indigo-400/50 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none`}
-                  >
-                    <option value="parent">Parent</option>
-                    <option value="child">Child</option>
-                    <option value="sibling">Sibling</option>
-                    <option value="spouse">Spouse</option>
-                  </select>
-                  <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
-                    <svg className="h-5 w-5 text-white/40" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                </div>
               </div>
             </div>
 

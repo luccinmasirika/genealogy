@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useWalletAtom } from './useWalletAtom';
 import { walletAuthService } from '../services/wallet-auth.service';
 import { useRouter } from 'next/navigation';
@@ -17,8 +17,6 @@ export function useWalletAuth() {
       setIsLoading(true);
       const isValid = await walletAuthService.verifySession();
       setIsAuthenticated(isValid);
-
-      console.log('isValid', isValid);
 
       if (isValid) {
         const did = walletAuthService.getDID();
@@ -46,8 +44,8 @@ export function useWalletAuth() {
 
     setIsLoading(true);
     try {
+      console.log('login did', did);
       const session = await walletAuthService.createSession(wallet, did);
-      console.log('session', session);
       setIsAuthenticated(true);
       setUserDid(session.did || null);
       return session;
@@ -68,7 +66,9 @@ export function useWalletAuth() {
   };
 
   const navigateToDashboard = () => {
-    router.push('/dashboard');
+    if (isAuthenticated) {
+      router.push('/dashboard');
+    }
   };
 
   const isRouteProtected = () => {
@@ -76,7 +76,6 @@ export function useWalletAuth() {
   };
 
   const protectRoute = (redirectPath: string = '/login') => {
-
     useEffect(() => {
       if (!isLoading && isInitialized && !isAuthenticated) {
         router.push(redirectPath);

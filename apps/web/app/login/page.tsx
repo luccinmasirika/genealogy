@@ -17,6 +17,13 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [loginSuccess, setLoginSuccess] = useState(false);
 
+  // Redirect to dashboard if already authenticated
+  useEffect(() => {
+    if (isAuthenticated && !isLoading) {
+      navigateToDashboard();
+    }
+  }, [isAuthenticated, isLoading, navigateToDashboard]);
+
   // Auto-login when wallet is connected
   useEffect(() => {
     const handleAutoLogin = async () => {
@@ -34,11 +41,8 @@ export default function LoginPage() {
 
           // 2. Login with our wallet auth service and DID
           await login(retrievedDid);
-
           toast.success('Authentication successful');
           setLoginSuccess(true);
-          // Automatically navigate to dashboard after successful login
-          navigateToDashboard();
         } catch (error: any) {
           console.error('Login error:', error);
           toast.error(error.message || 'Authentication failed');
@@ -54,20 +58,10 @@ export default function LoginPage() {
   // Helper function to get DID from wallet
   const getUserDidFromWallet = async (wallet: BrowserWallet): Promise<string | null> => {
     try {
-      // This is a placeholder - in a real app, you'd have a way to
-      // retrieve the user's DID associated with their wallet
-      // For example, you might store DIDs in wallet metadata
-      // or have a lookup service that maps wallet addresses to DIDs
-
       const addresses = await wallet.getUsedAddresses();
       const walletAddress = addresses[0];
-
-      // You might call your backend to look up the DID by wallet address
-      // For demo, we'll assume the DID is in local storage
-      // In a real app, you would implement a secure way to retrieve the user's DID
-      const did = localStorage.getItem('userDid');
-
-      return did || `did:ion:${walletAddress.substring(0, 16)}`;
+      
+      return `did:ion:${walletAddress.substring(0, 16)}`;
     } catch (error) {
       console.error('Error getting DID from wallet:', error);
       return null;
