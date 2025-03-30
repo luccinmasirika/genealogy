@@ -7,7 +7,7 @@ export class FamilyTreesController {
   constructor(private readonly familyTreesService: FamilyTreesService) {}
 
   @Post()
-  create(@Body() data: { name: string; creatorId: string }): Promise<FamilyTree> {
+  create(@Body() data: { name: string; creatorId: string; txHash: string }): Promise<FamilyTree> {
     return this.familyTreesService.create(data);
   }
 
@@ -48,5 +48,10 @@ export class FamilyTreesController {
     @Body() data: { fromUserId: string; toUserId: string; type: 'parent' | 'child' | 'spouse' | 'sibling' },
   ): Promise<void> {
     return this.familyTreesService.addRelationship(id, data.fromUserId, data.toUserId, data.type);
+  }
+
+  @Get('tx/:txHash')
+  findByTxHash(@Param('txHash') txHash: string): Promise<FamilyTree | null> {
+    return this.familyTreesService.findByTxHash(txHash);
   }
 }

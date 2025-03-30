@@ -2,7 +2,7 @@ import api from './api';
 
 
 export const userService = {
-  
+
   async getCurrentUser() {
     try {
       const response = await api.get('/users/me');
@@ -13,7 +13,7 @@ export const userService = {
     }
   },
 
-  
+
   async updateProfile(data: any) {
     try {
       const response = await api.patch('/users/me', data);
@@ -24,7 +24,7 @@ export const userService = {
     }
   },
 
-  
+
   async getFamilyTrees() {
     try {
       const response = await api.get('/family-trees');
@@ -35,8 +35,8 @@ export const userService = {
     }
   },
 
-  
-  async createFamilyTree(data: { name: string }) {
+
+  async createFamilyTree(data: { name: string; creatorId: string; txHash: string }) {
     try {
       const response = await api.post('/family-trees', data);
       return response.data;

@@ -210,7 +210,7 @@ export function MultiStepRegister({ walletAddress, onComplete, isAdmin }: MultiS
           placeOfBirth: formData.placeOfBirth,
           email: formData.email,
           familyRole: formData.familyRole,
-          gender: formData.gender,
+          gender: formData.gender as 'male' | 'female' | 'other',
           privacySettings: formData.privacySettings,
         };
 
@@ -239,12 +239,7 @@ export function MultiStepRegister({ walletAddress, onComplete, isAdmin }: MultiS
             let proof;
             try {
               proof = JSON.parse(didInfo.didProof);
-              walletAuthService.createSessionWithExistingProof({
-                address: proof.address,
-                signature: proof.signature,
-                timestamp: proof.timestamp,
-                nonce: proof.nonce
-              }, didInfo.did);
+              await walletAuthService.createSession(wallet, didInfo.did);
             } catch (parseError) {
               console.error('Error parsing didProof:', parseError);
             }

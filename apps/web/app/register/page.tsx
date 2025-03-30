@@ -77,7 +77,7 @@ export default function RegisterPage() {
       let didType = formData.didType;
 
       if (!did) {
-        const didData = await generateNewDid();
+        const didData = await generateNewDid(address);
         did = didData.did;
         didType = didData.didType;
 

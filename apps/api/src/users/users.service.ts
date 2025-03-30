@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { User, NFT, FamilyTree, FamilyTreeToUser } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
@@ -234,10 +234,14 @@ export class UsersService {
   }
 
   async createFamilyTree(userId: string, treeName: string): Promise<FamilyTree> {
+    // Create a temporary txHash for initial family tree creation
+    const tempTxHash = `temp_${Date.now()}_${userId}`;
+
     // Create a new family tree
     const familyTree = await this.prisma.familyTree.create({
       data: {
         name: treeName,
+        txHash: tempTxHash,
         members: {
           create: {
             userId: userId,

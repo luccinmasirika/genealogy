@@ -129,6 +129,8 @@ export const authService = {
         didProof,
       });
 
+      console.log('response', response.data);
+
       // Store tokens and user data
       if (typeof window !== 'undefined') {
         localStorage.setItem('accessToken', response.data.accessToken);

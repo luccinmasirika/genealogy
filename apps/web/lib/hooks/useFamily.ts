@@ -55,6 +55,22 @@ export function useFamily() {
         }
     }, []);
 
+    const getFamilyTreeByTxHash = useCallback(async (txHash: string) => {
+        setLoading(true);
+        setError(null);
+        try {
+            const familyTree = await familyService.getFamilyTreeByTxHash(txHash);
+            return familyTree;
+        } catch (err) {
+            const errorMessage = err instanceof Error ? err.message : 'Failed to fetch family tree by transaction hash';
+            setError(errorMessage);
+            toast.error(errorMessage);
+            throw err;
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     const updateMember = useCallback(async (did: string, relations: any) => {
         setLoading(true);
         setError(null);
@@ -78,6 +94,7 @@ export function useFamily() {
         addMember,
         getMembers,
         getMember,
+        getFamilyTreeByTxHash,
         updateMember
     };
 }

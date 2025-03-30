@@ -55,6 +55,17 @@ export class UsersController {
     return this.usersService.findOne(id);
   }
 
+  @Get('did/:did')
+  @ApiOperation({ summary: 'Récupérer un utilisateur par son DID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Retourne l\'utilisateur trouvé',
+  })
+  @ApiResponse({ status: 404, description: 'Utilisateur non trouvé' })
+  findByDid(@Param('did') did: string): Promise<User | null> {
+    return this.usersService.findByDid(did);
+  }
+
   @Get(':id/nft')
   getNFT(@Param('id') id: string): Promise<NFT | null> {
     return this.usersService.getNFT(id);

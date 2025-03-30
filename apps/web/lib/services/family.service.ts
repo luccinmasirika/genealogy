@@ -1,5 +1,5 @@
 import api from '../api';
-import { FamilyRelation } from '../utils/family-relations';
+import { FamilyRelationship } from '../utils/family-relations';
 
 export interface AddFamilyMemberRequest {
   did: string;
@@ -9,18 +9,33 @@ export interface AddFamilyMemberRequest {
   dateOfBirth: string;
   placeOfBirth: string;
   gender: "male" | "female" | "other";
-  relations: FamilyRelation;
+  relations: FamilyRelationship;
 }
 
+interface FamilyMember {
+  userId: string;
+  familyTreeId: string;
+  role: "admin" | "member";
+  user: {
+    did: string;
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    placeOfBirth: string;
+    gender: "male" | "female" | "other";
+  }
+}
 export interface FamilyMemberResponse {
   did: string;
+  name: string;
   role: "parent" | "child" | "sibling" | "spouse";
   firstName: string;
   lastName: string;
   dateOfBirth: string;
   placeOfBirth: string;
   gender: "male" | "female" | "other";
-  relations: FamilyRelation;
+  relationships: FamilyRelationship[];
+  members: FamilyMember[];
 }
 
 export const familyService = {
@@ -54,12 +69,22 @@ export const familyService = {
     }
   },
 
-  async updateFamilyMember(did: string, relations: FamilyRelation): Promise<FamilyMemberResponse> {
+  async updateFamilyMember(did: string, relations: FamilyRelationship): Promise<FamilyMemberResponse> {
     try {
       const response = await api.patch(`/api/family/members/${did}`, { relations });
       return response.data;
     } catch (error) {
       console.error('Failed to update family member:', error);
+      throw error;
+    }
+  },
+
+  async getFamilyTreeByTxHash(txHash: string): Promise<FamilyMemberResponse> {
+    try {
+      const response = await api.get(`/family-trees/tx/${txHash}`);
+      return response.data;
+    } catch (error) {
+      console.error('Failed to get family tree by transaction hash:', error);
       throw error;
     }
   }

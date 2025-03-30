@@ -164,7 +164,7 @@ async function signDataWithWallet(
  * Generate a new DID using the ION method
  * @returns An object containing the newly generated DID and its type
  */
-export async function generateNewDid(): Promise<{
+export async function generateNewDid(walletAddress: string): Promise<{
   did: string;
   didType: string;
 }> {
@@ -175,7 +175,7 @@ export async function generateNewDid(): Promise<{
     ).join("");
 
     // Create a DID using the ION method
-    const did = `did:ion:${randomId}`;
+    const did = `did:ion:${walletAddress.substring(0, 16)}`
 
     return {
       did,

@@ -1,117 +1,78 @@
 import { BrowserWallet } from "@meshsdk/core";
 import { createNFT } from "./nft";
 
-export interface FamilyRelation {
+export interface FamilyMember {
     did: string;
-    role: "parent" | "child" | "sibling" | "spouse";
-    isAdmin: boolean;
-    motherDid?: string;
-    fatherDid?: string;
-    spouseDid?: string;
-    childrenDids: string[];
-    siblingsDids: string[];
-    familyRole: "parent" | "child" | "sibling" | "spouse";
+    firstName: string;
+    lastName: string;
+    dateOfBirth: string;
+    gender: "male" | "female" | "other";
+}
+
+export interface FamilyRelationship {
+    fromDid: string;
+    toDid: string;
+    type: "parent" | "child" | "spouse" | "sibling";
+}
+
+export interface FamilyInfo {
+    familyName: string;
+    members: FamilyMember[];
+    relationships: FamilyRelationship[];
 }
 
 /**
- * Crée un nouveau membre de la famille avec ses relations
- * @param wallet - Le wallet de l'administrateur
- * @param did - Le DID du nouveau membre
- * @param address - L'adresse de l'administrateur
- * @param relation - Les relations du nouveau membre
- * @param isAdmin - Si le membre est l'administrateur
- */
-export async function createFamilyMember(
-    wallet: BrowserWallet,
-    did: string,
-    address: string,
-    relation: Omit<FamilyRelation, 'isAdmin'>,
-    isAdmin: boolean = false
-): Promise<string> {
-    try {
-        const result = await createNFT(
-            wallet,
-            did,
-            address,
-            relation.role,
-            relation.motherDid,
-            relation.fatherDid,
-            relation.spouseDid,
-            relation.childrenDids,
-            relation.siblingsDids,
-            isAdmin
-        );
-
-        console.log("NFT created:", result);
-
-        return result.txHash;
-    } catch (error) {
-        console.error("Error creating family member:", error);
-        throw new Error(
-            `Failed to create family member: ${error instanceof Error ? error.message : "Unknown error"}`
-        );
-    }
-}
-
-/**
- * Crée l'administrateur de la famille
+ * Crée l'administrateur de la famille avec le NFT familial
  */
 export async function createFamilyAdmin(
     wallet: BrowserWallet,
     did: string,
     address: string,
-    role: "parent" | "child" | "sibling" | "spouse"
+    familyName: string,
+    adminInfo: {
+        firstName: string;
+        lastName: string;
+        dateOfBirth: string;
+        gender: "male" | "female" | "other";
+    }
 ): Promise<string> {
-    const adminRelation: Omit<FamilyRelation, 'isAdmin'> = {
-        did,
-        role,
-        motherDid: undefined,
-        fatherDid: undefined,
-        spouseDid: undefined,
-        childrenDids: [],
-        siblingsDids: [],
-        familyRole: role
+    const familyInfo: FamilyInfo = {
+        familyName,
+        members: [{
+            did,
+            ...adminInfo
+        }],
+        relationships: []
     };
 
-    return await createFamilyMember(wallet, did, address, adminRelation, true);
+    const result = await createNFT(wallet, did, address, familyInfo);
+    return result.txHash;
 }
 
 /**
- * Ajoute un nouveau membre à la famille (appelé par l'administrateur)
+ * Met à jour le NFT familial avec un nouveau membre
  */
 export async function addFamilyMember(
-    adminWallet: BrowserWallet,
-    adminDid: string,
-    adminAddress: string,
-    newMemberDid: string,
-    newMemberRole: "parent" | "child" | "sibling" | "spouse",
-    relations: {
-        motherDid?: string;
-        fatherDid?: string;
-        spouseDid?: string;
-        childrenDids?: string[];
-        siblingsDids?: string[];
-    }
+    wallet: BrowserWallet,
+    did: string,
+    address: string,
+    newMember: FamilyMember,
+    relationships: FamilyRelationship[]
 ): Promise<string> {
     try {
-        // Vérifier que l'appelant est bien l'administrateur
-        const adminNFT = await getNFTMetadata(adminDid);
-        if (!adminNFT.isAdmin) {
-            throw new Error("Only the family administrator can add new members");
-        }
+        // Get current family NFT metadata
+        const currentNFT = await getNFTMetadata(did);
 
-        const newMemberRelation: Omit<FamilyRelation, 'isAdmin'> = {
-            did: newMemberDid,
-            role: newMemberRole,
-            motherDid: relations.motherDid,
-            fatherDid: relations.fatherDid,
-            spouseDid: relations.spouseDid,
-            childrenDids: relations.childrenDids || [],
-            siblingsDids: relations.siblingsDids || [],
-            familyRole: newMemberRole
+        // Add new member to the family
+        const updatedFamilyInfo: FamilyInfo = {
+            familyName: currentNFT.familyInfo.familyName,
+            members: [...currentNFT.familyInfo.members, newMember],
+            relationships: [...currentNFT.familyInfo.relationships, ...relationships]
         };
 
-        return await createFamilyMember(adminWallet, newMemberDid, adminAddress, newMemberRelation, false);
+        // Create new NFT with updated family info
+        const result = await createNFT(wallet, did, address, updatedFamilyInfo);
+        return result.txHash;
     } catch (error) {
         console.error("Error adding family member:", error);
         throw new Error(
@@ -121,33 +82,28 @@ export async function addFamilyMember(
 }
 
 /**
- * Met à jour les relations d'un membre de la famille
+ * Met à jour les relations dans le NFT familial
  */
 export async function updateFamilyRelations(
     wallet: BrowserWallet,
     did: string,
     address: string,
-    newRelations: Partial<FamilyRelation>
+    newRelationships: FamilyRelationship[]
 ): Promise<string> {
     try {
-        // Récupérer les relations actuelles depuis le NFT existant
+        // Get current family NFT metadata
         const currentNFT = await getNFTMetadata(did);
 
-        // Fusionner les relations actuelles avec les nouvelles
-        const updatedRelations: FamilyRelation = {
-            did,
-            role: currentNFT.familyRole,
-            isAdmin: currentNFT.isAdmin,
-            motherDid: newRelations.motherDid || currentNFT.motherDid,
-            fatherDid: newRelations.fatherDid || currentNFT.fatherDid,
-            spouseDid: newRelations.spouseDid || currentNFT.spouseDid,
-            childrenDids: newRelations.childrenDids || currentNFT.childrenDids,
-            siblingsDids: newRelations.siblingsDids || currentNFT.siblingsDids,
-            familyRole: currentNFT.familyRole
+        // Update relationships
+        const updatedFamilyInfo: FamilyInfo = {
+            familyName: currentNFT.familyInfo.familyName,
+            members: currentNFT.familyInfo.members,
+            relationships: newRelationships
         };
 
-        // Créer un nouveau NFT avec les relations mises à jour
-        return await createFamilyMember(wallet, did, address, updatedRelations, updatedRelations.isAdmin);
+        // Create new NFT with updated relationships
+        const result = await createNFT(wallet, did, address, updatedFamilyInfo);
+        return result.txHash;
     } catch (error) {
         console.error("Error updating family relations:", error);
         throw new Error(
@@ -160,27 +116,18 @@ export async function updateFamilyRelations(
  * Vérifie si deux membres de la famille sont liés
  */
 export async function verifyFamilyRelation(
+    did: string,
     member1Did: string,
     member2Did: string,
-    relationType: "mother" | "father" | "spouse" | "child" | "sibling"
+    relationType: "parent" | "child" | "spouse" | "sibling"
 ): Promise<boolean> {
     try {
-        const member1NFT = await getNFTMetadata(member1Did);
+        const nft = await getNFTMetadata(did);
 
-        switch (relationType) {
-            case "mother":
-                return member1NFT.motherDid === member2Did;
-            case "father":
-                return member1NFT.fatherDid === member2Did;
-            case "spouse":
-                return member1NFT.spouseDid === member2Did;
-            case "child":
-                return member1NFT.childrenDids.includes(member2Did);
-            case "sibling":
-                return member1NFT.siblingsDids.includes(member2Did);
-            default:
-                return false;
-        }
+        return nft.familyInfo.relationships.some(rel =>
+            (rel.fromDid === member1Did && rel.toDid === member2Did && rel.type === relationType) ||
+            (rel.fromDid === member2Did && rel.toDid === member1Did && rel.type === relationType)
+        );
     } catch (error) {
         console.error("Error verifying family relation:", error);
         return false;
@@ -188,16 +135,10 @@ export async function verifyFamilyRelation(
 }
 
 /**
- * Récupère les métadonnées d'un NFT
+ * Récupère les métadonnées du NFT familial
  */
 async function getNFTMetadata(did: string): Promise<{
-    isAdmin: boolean;
-    motherDid?: string;
-    fatherDid?: string;
-    spouseDid?: string;
-    childrenDids: string[];
-    siblingsDids: string[];
-    familyRole: "parent" | "child" | "sibling" | "spouse";
+    familyInfo: FamilyInfo;
 }> {
     // TODO: Implémenter la récupération des métadonnées du NFT depuis la blockchain
     // Cette fonction devra utiliser l'API Cardano pour récupérer les métadonnées

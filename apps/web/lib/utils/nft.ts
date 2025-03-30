@@ -9,6 +9,7 @@ import {
   type DataSignature,
 } from "@meshsdk/core";
 
+
 interface NFTMetadata {
     name: string;
     site: string;
@@ -20,13 +21,21 @@ interface NFTMetadata {
     forgingScript: any;
     createdAt: string;
     updatedAt: string;
-    familyRole: "parent" | "child" | "sibling" | "spouse";
-    isAdmin: boolean;
-    motherDid?: string;
-    fatherDid?: string;
-    spouseDid?: string;
-    childrenDids: string[];
-    siblingsDids: string[];
+    familyInfo: {
+        familyName: string;
+        members: {
+            did: string;
+            firstName: string;
+            lastName: string;
+            dateOfBirth: string;
+            gender: "male" | "female" | "other";
+        }[];
+        relationships: {
+            fromDid: string;
+            toDid: string;
+            type: "parent" | "child" | "spouse" | "sibling";
+        }[];
+    };
 }
 
 interface CreateNFTResult {
@@ -62,13 +71,7 @@ const DEFAULT_NFT_CONFIG: NFTAssetConfig = {
  * @param wallet - Browser wallet instance
  * @param did - Decentralized identifier to associate with the NFT
  * @param address - Address for the transaction
- * @param familyRole - Family role for the NFT
- * @param motherDid - Mother's DID for the NFT
- * @param fatherDid - Father's DID for the NFT
- * @param spouseDid - Spouse's DID for the NFT
- * @param childrenDids - Children's DIDs for the NFT
- * @param siblingsDids - Siblings' DIDs for the NFT
- * @param isAdmin - Whether the NFT is an admin NFT
+ * @param familyInfo - Family information for the NFT
  * @param config - Optional NFT configuration
  * @returns Promise with transaction hash and associated metadata
  * @throws Error if wallet operations fail or if required parameters are missing
@@ -77,13 +80,21 @@ export const createNFT = async (
     wallet: BrowserWallet,
     did: string,
     address: string,
-    familyRole: "parent" | "child" | "sibling" | "spouse",
-    motherDid?: string,
-    fatherDid?: string,
-    spouseDid?: string,
-    childrenDids: string[] = [],
-    siblingsDids: string[] = [],
-    isAdmin: boolean = false,
+    familyInfo: {
+        familyName: string;
+        members: {
+            did: string;
+            firstName: string;
+            lastName: string;
+            dateOfBirth: string;
+            gender: "male" | "female" | "other";
+        }[];
+        relationships: {
+            fromDid: string;
+            toDid: string;
+            type: "parent" | "child" | "spouse" | "sibling";
+        }[];
+    },
     config: Partial<NFTAssetConfig> = {}
 ): Promise<CreateNFTResult> => {
     // Input validation
@@ -142,6 +153,8 @@ export const createNFT = async (
         const currentPolicyId = forgingScript;
         const currentCollateral = collateral[0];
 
+        const policyIds = await wallet.getPolicyIds();
+
         // Format metadata according to CIP-0025 standard
         const assetMetadata: AssetMetadata = {
             name: nftConfig.name.slice(0, 32),
@@ -150,19 +163,25 @@ export const createNFT = async (
             description: nftConfig.description.slice(0, 64),
             metadata: {
                 version: "1.0",
-                type: "DID NFT",
+                type: "Family NFT",
                 did: did.slice(0, 64),
                 network: String(network),
-                policyId: currentPolicyId.slice(0, 56),
+                policyId: policyIds[0],
                 timestamp: currentTimestamp,
-                family: {
-                    role: familyRole,
-                    isAdmin: isAdmin ? 1 : 0, // Convert boolean to number for Cardano
-                    motherDid: motherDid?.slice(0, 64) || "",
-                    fatherDid: fatherDid?.slice(0, 64) || "",
-                    spouseDid: spouseDid?.slice(0, 64) || "",
-                    childrenDids: childrenDids.map(did => did.slice(0, 64)),
-                    siblingsDids: siblingsDids.map(did => did.slice(0, 64))
+                familyInfo: {
+                    familyName: familyInfo.familyName,
+                    members: familyInfo.members.map(member => ({
+                        did: member.did.slice(0, 64),
+                        firstName: member.firstName.slice(0, 32),
+                        lastName: member.lastName.slice(0, 32),
+                        dateOfBirth: member.dateOfBirth,
+                        gender: member.gender
+                    })),
+                    relationships: familyInfo.relationships.map(rel => ({
+                        fromDid: rel.fromDid.slice(0, 64),
+                        toDid: rel.toDid.slice(0, 64),
+                        type: rel.type
+                    }))
                 }
             }
         };
@@ -192,13 +211,7 @@ export const createNFT = async (
                 metadata: {
                     name: did,
                     site: did,
-                    familyRole,
-                    isAdmin,
-                    motherDid,
-                    fatherDid,
-                    spouseDid,
-                    childrenDids,
-                    siblingsDids,
+                    familyInfo,
                     address: currentAddress,
                     policyId: currentPolicyId,
                     collateral: currentCollateral,
