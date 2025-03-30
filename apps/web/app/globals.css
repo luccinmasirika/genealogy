@@ -76,6 +76,8 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  --geist-font-sans: "__GeistSans_f9d899", "__GeistSans_Fallback_f9d899";
+  --geist-font-mono: "__GeistMono_468af6", "__GeistMono_Fallback_468af6";
 }
 
 .dark {
@@ -118,5 +120,44 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
   }
+}
+
+@layer utilities {
+  /* ... existing utilities ... */
+
+  /* Pour assurer que le modal est au-dessus de tout */
+  .z-50 {
+    z-index: 50;
+  }
+
+  .z-40 {
+    z-index: 40;
+  }
+}
+
+/* S'assurer que le body ne peut pas défiler quand le modal est ouvert */
+body.modal-open {
+  overflow: hidden;
+}
+
+.bg-grid-white\/\[0\.02\] {
+  background-size: 30px 30px;
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+}
+
+/* Animation pour pulse lent */
+@keyframes pulse-slow {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
